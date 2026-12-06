@@ -1,5 +1,7 @@
 # Phone Remote
 
+[中文說明 (Traditional Chinese guide)](https://etimmyqq-lab.github.io/phone-remote/)
+
 Turn an old Android phone into a remote video station, and control it from your laptop or another phone on the same Wi-Fi. No root needed.
 
 ![Highlights: fully automatic boot, laptop control, phone screen control, buttons without a laptop, always landscape, home Wi-Fi only](docs/highlights.jpg)
