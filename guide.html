@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Remote: guide</title>
+<style>
+:root{--ink:#14233b;--muted:#5a6578;--line:#dfe4ea;--bg:#f6f8fa;--card:#fff;--blue:#1f4e8c;--teal:#127a72;--tealbg:#e6f3f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Segoe UI",system-ui,sans-serif}
+main{max-width:780px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.3;margin:0 0 6px;color:var(--blue)}
+.lead{color:var(--muted);margin:0 0 24px}
+h2{font-size:22px;margin:44px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--line);color:var(--blue);scroll-margin-top:16px}
+h3{font-size:18px;margin:24px 0 8px}
+figure.arch{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}figure.arch img{display:block;width:100%;height:auto}
+.hero{display:block;width:100%;max-width:560px;margin:0 auto;border-radius:14px;box-shadow:0 6px 24px -10px #0003}
+nav{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:28px 0 0}
+nav b{display:block;margin-bottom:4px}
+nav ol{margin:0;padding-left:22px;columns:2;column-gap:28px}
+nav a{color:var(--blue);text-decoration:none}
+nav a:hover{text-decoration:underline}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:12px 16px 12px 56px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px}
+ol.steps>li::before{content:counter(s);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.file{font-weight:700;color:var(--teal)}
+.note{background:var(--tealbg);border-left:4px solid var(--teal);border-radius:8px;padding:10px 16px;margin:14px 0}
+.warn{background:#fff6e5;border-left:4px solid #d08a00;border-radius:8px;padding:10px 16px;margin:14px 0}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.way{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 18px 12px}
+.way h3{margin-top:12px}
+.tag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:99px;background:var(--tealbg);color:var(--teal);margin-left:6px;vertical-align:2px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#eef2f6;font-size:15px}
+tr:last-child td{border-bottom:0}
+kbd{font:14px Consolas,monospace;background:#fff;border:1px solid #c9d0d8;border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+code{font:15px Consolas,monospace;background:#eef2f6;border-radius:4px;padding:1px 5px}
+footer{margin-top:48px;color:var(--muted);font-size:14px}
+@media print{body{background:#fff}nav{display:none}h2{break-after:avoid}ol.steps>li,.way,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>Phone Remote: guide</h1>
+<p class="lead">Control an Android phone that plays videos far away, from your laptop or another phone. Both must be on the same Wi-Fi.</p>
+<img class="hero" src="docs/highlights.jpg" width="1024" height="1536" alt="Highlights: fully automatic boot, laptop control, phone screen control, buttons without a laptop, always landscape, home Wi-Fi only" style="height:auto">
+<nav><b>Contents</b><ol>
+<li><a href="#arch">How it fits together</a></li><li><a href="#prep">Prepare the phone</a></li>
+<li><a href="#pair">First-time pairing</a></li><li><a href="#daily">Daily use</a></li>
+<li><a href="#app">Desktop app and Bluetooth</a></li><li><a href="#other">Control from another phone</a></li>
+<li><a href="#land">Always landscape</a></li><li><a href="#trouble">Can't find the phone?</a></li>
+</ol></nav>
+
+<h2 id="arch">How it fits together</h2>
+<figure class="arch"><img src="docs/architecture.svg" alt="Architecture diagram: every remote path passes pairing or a key before reaching the phone"></figure>
+<p>The laptop talks to the phone over adb wireless debugging, which needs a one-time pairing. Way A goes through a key-checking gateway on the laptop. Way B talks straight to a small button page inside the AutoADB app.</p>
+
+<h2 id="prep">Prepare the phone (once)</h2>
+<ol class="steps">
+<li>Settings › About phone › tap <b>Build number</b> 7 times to unlock Developer options.</li>
+<li>Settings › System › Developer options › turn on <b>Wireless debugging</b> (Android 11+).</li>
+<li>On the laptop, set the Wi-Fi profile to <b>Private</b>: Settings › Network &amp; internet › Wi-Fi › your network. A Public profile blocks mDNS, which is how the laptop finds the phone.</li>
+</ol>
+
+<h2 id="pair">First-time pairing (once)</h2>
+<p>Double-click <span class="file">pair-phone.bat</span>.</p>
+<ol class="steps">
+<li>Phone: Wireless debugging › <b>Pair device with pairing code</b>.</li>
+<li>Type the IP:port from the pairing dialog, press Enter.</li>
+<li>Type the 6-digit code, press Enter (it expires in about a minute).</li>
+<li>Back on the main Wireless debugging screen, type the IP:port at the top, press Enter.</li>
+<li>It installs the <b>AutoADB</b> app. Open it on the phone, type your home Wi-Fi name exactly, tap <b>Save Wi-Fi name</b>. From now on a reboot turns wireless debugging on, swipes the lock screen away and presses "Allow", without touching the phone.</li>
+</ol>
+<div class="warn">If the lock screen has a PIN or pattern, you unlock once after each reboot. The app never bypasses a PIN.</div>
+
+<h2 id="daily">Daily use</h2>
+<p>Double-click <span class="file">connect-phone.bat</span>. It finds the phone by itself (no IP to type) and shows its screen in a window you drive with the mouse.</p>
+<table>
+<tr><th>Key (click the phone window first)</th><th>Does</th></tr>
+<tr><td><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Volume up / down</td></tr>
+<tr><td>Right click</td><td>Back</td></tr>
+<tr><td>Middle click</td><td>Home</td></tr>
+<tr><td><kbd>Alt</kbd> + <kbd>P</kbd></td><td>Phone screen on / off</td></tr>
+</table>
+
+<h2 id="app">Desktop app and Bluetooth</h2>
+<p><span class="file">app/index.html</span> is an optional "Phone Remote" app for the Claude desktop app: big buttons for connect, volume and screen, a pairing form, and a Bluetooth panel to turn Bluetooth on or off and connect a paired speaker or headset with one click.</p>
+
+<h2 id="other">Control from another phone</h2>
+<p>Both ways work only on the same Wi-Fi. Each link carries a random key: treat it like a password.</p>
+<div class="ways">
+<div class="way"><h3>B. Buttons<span class="tag">no laptop</span></h3>
+<p>The AutoADB app shows a link like <code>http://PHONE-IP:8765/?k=…</code>. Open it on the other phone and bookmark it: volume, play/pause, previous/next, back, home, screen on/off.</p>
+<p>The phone's IP can change after a reboot. Reserve a fixed IP for it in your router for a permanent bookmark.</p></div>
+<div class="way"><h3>A. Live screen<span class="tag">laptop on</span></h3>
+<p>Install <a href="https://nodejs.org">Node.js</a>, then double-click <span class="file">web-remote.bat</span>. Open the link it prints, <code>http://PC-IP:8010/?k=…</code>, on the other phone and tap <b>WebCodecs</b> next to the phone's name to tap and swipe on the live screen.</p>
+<p>Closing the window stops it.</p></div>
+</div>
+
+<h2 id="land">Always landscape</h2>
+<p>In the AutoADB app, turn on <b>Always landscape (all apps)</b>. Every app, the home screen included, stays landscape, also after a reboot. Turn it off to go back.</p>
+
+<h2 id="trouble">Can't find the phone?</h2>
+<table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Laptop can't find the phone</td><td>Wi-Fi profile must be Private. Or tap <b>Turn on wireless debugging now</b> in AutoADB.</td></tr>
+<tr><td>No auto-connect after a reboot</td><td>Check for a PIN screen; check Settings › Accessibility › "Auto-allow wireless debugging" is on and the Wi-Fi name is exact.</td></tr>
+<tr><td>Way A shows a black screen</td><td>The phone's screen is off: press its power button, or "Screen on" in way B.</td></tr>
+<tr><td>Changed Wi-Fi network</td><td>Run <span class="file">pair-phone.bat</span> again and save the new name in AutoADB.</td></tr>
+</table>
+
+<footer>Built on <a href="https://github.com/Genymobile/scrcpy">scrcpy</a> (Apache 2.0) and <a href="https://github.com/NetrisTV/ws-scrcpy">ws-scrcpy</a> (MIT).</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone Remote</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<style>
+/* VOICE everyday tool, calm and tactile
+   IDEA a TV remote control: one graphite body, rubber keys, a status LED
+   PICTURE the remote itself, full height, keys large enough to hit blind
+   COLOUR graphite body #1d2026 on a light/dark ground, signal green LED, warm red accent for the main key
+   TYPE system sans-serif
+   LAYOUT one centred column: LED + status, big connect key, volume rocker beside media keys, nav row, Bluetooth & pairing drawers below */
+:root{color-scheme:light dark;--bg:light-dark(#e9e6e1,#111316);--ink:light-dark(#1a1c20,#e8e9ec);--body:#1d2026;--key:#2b2f37;--keyhi:#363b45;--kink:#eef0f3;--muted:#9aa1ad;--red:#e5484d;--led:#3ddc84;--off:#5b616c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:16px;overflow-x:clip}
+.remote{width:100%;max-width:380px;background:linear-gradient(160deg,#272b32,var(--body) 40%);border-radius:36px;padding:24px 22px 26px;box-shadow:inset 0 1px 0 #3a3f48,0 18px 40px -18px #0009;color:var(--kink);align-self:flex-start}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.led{width:12px;height:12px;border-radius:50%;background:var(--off);flex:none;transition:background .3s,box-shadow .3s}
+.led.on{background:var(--led);box-shadow:0 0 10px var(--led)}
+.led.busy{background:#f5a524;box-shadow:0 0 10px #f5a524}
+h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+#st{margin:0 0 18px;font-size:14px;color:var(--muted);min-height:42px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.k{background:var(--key);border-radius:18px;min-height:56px;box-shadow:inset 0 1px 0 var(--keyhi),0 3px 0 #0c0d10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--muted)}
+.k b{font-size:22px;color:var(--kink);line-height:1}
+.k:active{transform:translateY(2px);box-shadow:inset 0 1px 0 var(--keyhi),0 1px 0 #0c0d10}
+.k:focus-visible,.go:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+.k:disabled,.go:disabled{opacity:.45;cursor:default}
+.go{width:100%;min-height:64px;border-radius:20px;background:var(--red);color:#fff;font-size:18px;font-weight:700;box-shadow:inset 0 1px 0 #ff8a8d,0 4px 0 #8f1f23;margin-bottom:20px}
+.go:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ff8a8d,0 2px 0 #8f1f23}
+.pad{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;margin-bottom:14px}
+.rock{display:grid;grid-template-rows:1fr auto 1fr;background:var(--key);border-radius:48px;box-shadow:inset 0 1px 0 var(--keyhi),0 3px 0 #0c0d10;overflow:hidden}
+.rock button{background:none;min-height:72px;font-size:28px;color:var(--kink)}
+.rock button:active{background:var(--keyhi)}
+.rock span{text-align:center;font-size:12px;color:var(--muted);padding:2px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+details{margin-top:22px;border-top:1px solid #343944;padding-top:14px}
+summary{cursor:pointer;font-size:14px;color:var(--muted);min-height:32px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input{width:100%;font:16px/1.3 inherit;font-family:inherit;padding:10px 12px;border-radius:12px;border:1px solid #3c424d;background:#14161a;color:var(--kink)}
+input:focus-visible{outline:2px solid var(--led);border-color:transparent}
+.small{font-size:13px;color:var(--muted);margin:8px 0 0}
+.k.wide{width:100%;margin-top:14px;flex-direction:row;font-size:15px;color:var(--kink)}
+#log{font:12px/1.4 Consolas,monospace;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto;margin:10px 0 0}
+#gate{max-width:380px;text-align:center;padding-top:40px}
+#gate button{margin-top:16px;padding:12px 22px;border-radius:14px;background:var(--red);color:#fff;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <h1>Phone Remote</h1>
+  <p id="gmsg">Install this remote as a desktop app to use it (it runs scrcpy on your computer).</p>
+</div>
+<main class="remote" id="app">
+  <div class="top"><span class="led" id="led"></span><h1>Video phone</h1></div>
+  <p id="st">Checking connection…</p>
+  <button class="go" id="open">Open phone screen</button>
+  <div class="pad">
+    <div class="rock" aria-label="Volume">
+      <button data-key="24" aria-label="Volume up">+</button>
+      <span>Volume</span>
+      <button data-key="25" aria-label="Volume down">−</button>
+    </div>
+    <div class="grid">
+      <button class="k" data-key="85"><b>▶‖</b>Play / Pause</button>
+      <button class="k" data-key="164"><b>✕</b>Mute</button>
+      <button class="k" data-key="89"><b>◀◀</b>Rewind</button>
+      <button class="k" data-key="90"><b>▶▶</b>Forward</button>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="k" data-key="4"><b>↩</b>Back</button>
+    <button class="k" data-key="3"><b>⌂</b>Home</button>
+    <button class="k" data-key="224"><b>☀</b>Wake</button>
+  </div>
+  <details id="bt">
+    <summary>Bluetooth devices</summary>
+    <p class="small" id="btst">Lists Bluetooth devices paired with the phone. Click one to connect.</p>
+    <div class="nav" style="margin-top:12px">
+      <button class="k" id="bton"><b>ᛒ</b>BT On</button>
+      <button class="k" id="btoff"><b>✕</b>BT Off</button>
+      <button class="k" id="btrefresh"><b>↻</b>Refresh</button>
+    </div>
+    <div id="btlist"></div>
+    <button class="k wide" id="btpair">Pair new device (opens phone screen)</button>
+  </details>
+  <details id="pair">
+    <summary>Re-pair</summary>
+    <p class="small">Phone: Developer options › Wireless debugging › Pair device with pairing code</p>
+    <label for="p1">IP address &amp; port from pairing dialog</label>
+    <input id="p1" placeholder="192.168.1.23:37000" inputmode="decimal" autocomplete="off">
+    <label for="p2">6-digit pairing code</label>
+    <input id="p2" placeholder="123456" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label for="p3">IP address &amp; port from Wireless debugging screen</label>
+    <input id="p3" placeholder="192.168.1.23:41643" inputmode="decimal" autocomplete="off">
+    <button class="k wide" id="dopair">Pair and connect</button>
+    <button class="k wide" id="installApk">Install Auto Wireless ADB APK</button>
+    <label for="dir">scrcpy folder</label>
+    <input id="dir" autocomplete="off">
+    <div id="log"></div>
+  </details>
+</main>
+<script type="module">
+{
+const $ = (id) => document.getElementById(id);
+const DEF_DIR = "C:\\phone-remote\\scrcpy-win64-v5.0.1";
+const IPRX = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+const PORTRX = /^(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/;
+const SERIALRX = /^[A-Za-z0-9._:-]+$/;
+const PAIRRX = /^\d{6}$/;
+const KEYRX = /^\d{1,3}$/;
+const MDNS_SERIAL_RX = /\._adb(?:-tls-connect)?\._tcp\.?$/i;
+const MDNS_SVC_RX = /^_adb-tls-connect\._tcp\.?$/i;
+const APK_NAME = "autoadb.apk";
+const APK_PKG = "tw.mix.autoadb";
+const APK_PERM = "android.permission.WRITE_SECURE_SETTINGS";
+
+const cleanDir = (p) => String(p || DEF_DIR).trim().replace(/[\\/]+$/, "") || DEF_DIR;
+const isValidAddr = (s) => {
+  if (typeof s !== "string") return false;
+  const i = s.lastIndexOf(":");
+  return i > 0 && IPRX.test(s.slice(0, i)) && PORTRX.test(s.slice(i + 1));
+};
+const isWirelessSerial = (s) =>
+  typeof s === "string" && SERIALRX.test(s) && (isValidAddr(s) || MDNS_SERIAL_RX.test(s));
+
+let dir = DEF_DIR;
+try { dir = cleanDir(localStorage.getItem("scrcpyDir") || DEF_DIR); } catch {}
+$("dir").value = dir;
+let serial = "";
+let preferredIp = "";
+let desktop = null;
+let checking = null;
+
+const baseDir = () => dir.replace(/[\\/][^\\/]+$/, "");
+const status = (text, led) => { $("st").textContent = text; $("led").className = "led" + (led ? " " + led : ""); };
+const log = (t) => { const l = $("log"); l.textContent = (l.textContent + "\n" + t).trim().split("\n").slice(-30).join("\n"); l.scrollTop = l.scrollHeight; };
+const q = (p) => '"' + String(p).replace(/["\r\n]/g, "") + '"';
+const adb = async (args, timeout = 20000) => {
+  const r = await desktop.childProcess.exec(q(dir + "\\adb.exe") + " " + args, { timeout });
+  const out = [r.stdout, r.stderr].filter(Boolean).join("\n").trim();
+  if (out) log("adb " + args + "\n" + out);
+  return { ok: r.code === 0, out };
+};
+const adbSerial = (ser, rest, timeout = 20000) => {
+  if (!SERIALRX.test(ser)) throw new Error("Invalid device serial");
+  return adb("-s " + ser + " " + rest, timeout);
+};
+
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#1d2026"; g.beginPath(); g.roundRect(68, 16, 120, 224, 40); g.fill();
+  g.fillStyle = "#e5484d"; g.beginPath(); g.arc(128, 72, 26, 0, 7); g.fill();
+  g.fillStyle = "#3ddc84"; g.beginPath(); g.arc(128, 34, 7, 0, 7); g.fill();
+  g.fillStyle = "#363b45";
+  for (const [x, y] of [[100, 130], [156, 130], [100, 178], [156, 178]]) { g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); }
+  return c.toDataURL("image/png");
+}
+
+async function readIp() {
+  const f = baseDir() + "\\phone-ip.txt";
+  let v = "";
+  try { v = (await desktop.fs.readFile(f, "utf8")).trim(); } catch { v = ""; }
+  preferredIp = IPRX.test(v) ? v : "";
+  return preferredIp;
+}
+
+function parseDevices(out) {
+  const online = [], offline = [];
+  for (const raw of out.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("List of ") || line.startsWith("*")) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length < 2) continue;
+    const [ser, state] = parts;
+    if (!isWirelessSerial(ser)) continue;
+    if (state === "device") online.push(ser);
+    else if (state === "offline") offline.push(ser);
+  }
+  return { online, offline };
+}
+
+function parseMdns(out) {
+  const list = [], seen = new Set();
+  for (const raw of out.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("List of ") || line.startsWith("*")) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length < 3) continue;
+    const addr = parts[parts.length - 1];
+    const svc = parts[parts.length - 2];
+    const name = parts.slice(0, -2).join(" ");
+    if (!MDNS_SVC_RX.test(svc) || !isValidAddr(addr) || seen.has(addr)) continue;
+    seen.add(addr);
+    list.push({
+      name: SERIALRX.test(name) ? name : "",
+      addr,
+      ip: addr.slice(0, addr.lastIndexOf(":")),
+    });
+  }
+  return list;
+}
+
+async function pickOnline(online, prefIp, cachedMdns = null) {
+  if (online.length === 0) return "";
+  if (online.length === 1 || !prefIp) return online[0];
+  const byIp = online.find((s) => isValidAddr(s) && s.slice(0, s.lastIndexOf(":")) === prefIp);
+  if (byIp) return byIp;
+  if (online.some((s) => MDNS_SERIAL_RX.test(s))) {
+    const mdns = cachedMdns ?? parseMdns((await adb("mdns services")).out);
+    for (const m of mdns) {
+      if (m.ip !== prefIp || !m.name) continue;
+      const hit = online.find((s) => s.startsWith(m.name + "."));
+      if (hit) return hit;
+    }
+  }
+  return online[0];
+}
+
+async function dropOffline(offline) {
+  let hadMdns = false;
+  for (const s of offline) {
+    if (!SERIALRX.test(s)) continue;
+    if (!isValidAddr(s)) hadMdns = true;
+    await adb("disconnect " + s);
+  }
+  if (hadMdns) await adb("reconnect offline");
+}
+
+async function check() {
+  if (checking) return checking;
+  checking = (async () => {
+    await readIp();
+    status("Searching for phone…", "busy");
+
+    // (a) Prefer an already-connected wireless device in `adb devices`
+    let dev = parseDevices((await adb("devices")).out);
+    if (dev.online.length > 0) {
+      serial = await pickOnline(dev.online, preferredIp);
+      if (SERIALRX.test(serial)) {
+        status("Connected to " + serial + ". Keys go straight to the phone.", "on");
+        return true;
+      }
+    }
+
+    // Disconnect offline wireless entries before reconnecting
+    if (dev.offline.length > 0) await dropOffline(dev.offline);
+
+    // (b) Discover via `adb mdns services` (_adb-tls-connect._tcp)
+    let services = parseMdns((await adb("mdns services")).out);
+    if (services.length === 0) {
+      // ADB daemon may have just started; wait briefly and retry once
+      await new Promise((r) => setTimeout(r, 1500));
+      dev = parseDevices((await adb("devices")).out);
+      if (dev.online.length > 0) {
+        serial = await pickOnline(dev.online, preferredIp);
+        if (SERIALRX.test(serial)) {
+          status("Connected to " + serial + ". Keys go straight to the phone.", "on");
+          return true;
+        }
+      }
+      if (dev.offline.length > 0) await dropOffline(dev.offline);
+      services = parseMdns((await adb("mdns services")).out);
+    }
+
+    if (services.length === 0) {
+      serial = "";
+      status('Phone not found. Check that the phone is on the same Wi-Fi with Wireless debugging on, or open "Re-pair" below.', "");
+      if (!preferredIp) $("pair").open = true;
+      return false;
+    }
+
+    // (c) Prefer devices whose IP matches phone-ip.txt
+    const ordered = preferredIp
+      ? [...services.filter((s) => s.ip === preferredIp), ...services.filter((s) => s.ip !== preferredIp)]
+      : services;
+
+    for (const cand of ordered) {
+      if (!isValidAddr(cand.addr)) continue;
+      status("Connecting to " + cand.addr + "…", "busy");
+      await adb("connect " + cand.addr);
+      dev = parseDevices((await adb("devices")).out);
+
+      if (dev.offline.includes(cand.addr) || (dev.online.length === 0 && dev.offline.length > 0)) {
+        await dropOffline(dev.offline.includes(cand.addr) ? [cand.addr] : dev.offline);
+        await adb("connect " + cand.addr);
+        dev = parseDevices((await adb("devices")).out);
+      }
+
+      const hit = dev.online.find((s) => s === cand.addr)
+        || (cand.name && dev.online.find((s) => s.startsWith(cand.name + ".")))
+        || await pickOnline(dev.online, preferredIp, services);
+
+      if (hit && SERIALRX.test(hit)) {
+        serial = hit;
+        status("Connected to " + serial + ". Keys go straight to the phone.", "on");
+        return true;
+      }
+    }
+
+    serial = "";
+    status('Phone found, but could not connect. Make sure it is paired, or open "Re-pair".', "");
+    return false;
+  })();
+  try { return await checking; }
+  finally { checking = null; }
+}
+
+async function key(code) {
+  if (!KEYRX.test(code)) return;
+  if (!serial || !SERIALRX.test(serial)) {
+    if (!(await check())) return;
+  }
+  const r = await adbSerial(serial, "shell input keyevent " + code);
+  if (!r.ok) {
+    if (await check()) await adbSerial(serial, "shell input keyevent " + code);
+  }
+}
+
+async function openScreen() {
+  $("open").disabled = true;
+  try {
+    if (!(await check()) || !SERIALRX.test(serial)) return;
+    // ponytail: start detaches scrcpy, so its window survives closing this app
+    await desktop.childProcess.exec('start "" ' + q(dir + "\\scrcpy.exe") + " -s " + serial + " --no-audio -w --window-title=Phone", { cwd: dir });
+    status("Phone screen opened. You can also adjust volume there with Alt+↑ / Alt+↓.", "on");
+  } catch (e) { status("Could not open screen: " + e.message, ""); }
+  finally { $("open").disabled = false; }
+}
+
+async function pair() {
+  const p1 = $("p1").value.trim(), p2 = $("p2").value.trim(), p3 = $("p3").value.trim();
+  if (!isValidAddr(p1) || !PAIRRX.test(p2) || !isValidAddr(p3)) { status("Invalid format: use IP:port like 192.168.1.23:37000 and a 6-digit pairing code.", ""); return; }
+  $("dopair").disabled = true;
+  try {
+    status("Pairing…", "busy");
+    if (!(await adb("pair " + p1 + " " + p2)).out.includes("Successfully")) { status("Pairing failed: the code may have expired. Reopen the pairing dialog and try again.", ""); return; }
+    const cr = await adb("connect " + p3);
+    const connected = (cr.ok && /connected to/i.test(cr.out)) || parseDevices((await adb("devices")).out).online.length > 0;
+    if (!connected) { status("Paired, but could not connect to " + p3 + ". Check the IP:port on the Wireless debugging screen.", ""); return; }
+    const newIp = p3.slice(0, p3.lastIndexOf(":"));
+    if (IPRX.test(newIp)) {
+      await desktop.fs.writeFile(baseDir() + "\\phone-ip.txt", newIp + "\r\n", "utf8");
+    }
+    $("p2").value = "";
+    if (await check()) $("pair").open = false;
+  } catch (e) { status("Pairing error: " + e.message, ""); }
+  finally { $("dopair").disabled = false; }
+}
+
+async function fileExists(p) {
+  if (typeof desktop.fs.exists === "function") return Boolean(await desktop.fs.exists(p));
+  try { await desktop.fs.stat(p); return true; } catch { return false; }
+}
+
+async function installApk() {
+  const apkPath = baseDir() + "\\" + APK_NAME;
+  $("installApk").disabled = true;
+  try {
+    if (!(await fileExists(apkPath))) {
+      const msg = "File not found: " + apkPath + " (APK has not been built yet).";
+      log(msg);
+      status(msg, "");
+      return;
+    }
+    if (!(await check()) || !SERIALRX.test(serial)) return;
+    status("Installing the AutoADB app…", "busy");
+    const ins = await adbSerial(serial, "install -r " + q(apkPath), 60000);
+    if (!ins.ok || !/\bSuccess\b/i.test(ins.out)) {
+      status("APK install failed: " + (ins.out.split(/\r?\n/).pop() || "see log below"), "");
+      return;
+    }
+    status("Granting WRITE_SECURE_SETTINGS permission…", "busy");
+    const gr = await adbSerial(serial, "shell pm grant " + APK_PKG + " " + APK_PERM);
+    if (!gr.ok || /Exception|Error|Unknown package|Operation not allowed/i.test(gr.out)) {
+      status("APK installed, but permission grant failed: " + (gr.out.split(/\r?\n/).pop() || "see log below"), "");
+      return;
+    }
+    // never-launched apps get no job quota and are in doze: exempt it, then run the receiver once to queue its jobs
+    await adbSerial(serial, "shell dumpsys deviceidle whitelist +" + APK_PKG);
+    await adbSerial(serial, "shell am broadcast -n " + APK_PKG + "/.BootReceiver");
+    status("Auto Wireless ADB APK installed and granted successfully!", "on");
+  } catch (e) { status("Install error: " + e.message, ""); }
+  finally { $("installApk").disabled = false; }
+}
+
+// ---- Bluetooth: list paired devices from dumpsys; connect by tapping the device in the phone's Bluetooth settings ----
+// ponytail: Android has no shell command to connect a paired device, so we drive the Settings screen (uiautomator + tap)
+const MACRX = /^\s*([0-9A-F]{2}(?::[0-9A-F]{2}){5})\s+(?:\[[^\]]*\]\s*)*(.+?)\s*$/i;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const btStatus = (t) => { $("btst").textContent = t; };
+const quiet = async (rest, timeout = 20000) => { // adb without logging (UI dumps are huge)
+  if (!SERIALRX.test(serial)) throw new Error("Invalid device serial");
+  const r = await desktop.childProcess.exec(q(dir + "\\adb.exe") + " -s " + serial + " " + rest, { timeout });
+  return { ok: r.code === 0, out: (r.stdout || "").trim() };
+};
+
+function parseBonded(out) {
+  const lines = out.split(/\r?\n/), i = lines.findIndex((l) => /Bonded devices:/i.test(l)), list = [];
+  if (i < 0) return list;
+  for (const l of lines.slice(i + 1)) {
+    const m = MACRX.exec(l);
+    if (!m) break;
+    list.push({ mac: m[1], name: m[2] });
+  }
+  return list;
+}
+
+// screen nodes whose text equals one of `texts`, with the texts of their row (name + connected summary)
+async function findOnScreen(texts) {
+  await quiet("shell uiautomator dump /sdcard/autoadb-ui.xml");
+  const xml = (await quiet("exec-out cat /sdcard/autoadb-ui.xml")).out;
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  for (const n of doc.querySelectorAll("node")) {
+    if (!texts.includes(n.getAttribute("text"))) continue;
+    const b = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(n.getAttribute("bounds") || "");
+    if (!b) continue;
+    const row = n.parentElement?.parentElement || n.parentElement;
+    const rowText = [...(row?.querySelectorAll("node") || [])].map((x) => x.getAttribute("text") || "").join(" ");
+    return { x: (+b[1] + +b[3]) >> 1, y: (+b[2] + +b[4]) >> 1, rowText };
+  }
+  return null;
+}
+
+async function openBtSettings() {
+  await quiet("shell input keyevent 224");          // wake
+  await quiet("shell wm dismiss-keyguard");          // swipe lock away
+  await quiet("shell am start -a android.settings.BLUETOOTH_SETTINGS");
+  await sleep(1800);
+}
+
+async function btRefresh() {
+  if (!(await check()) || !SERIALRX.test(serial)) { btStatus("Phone is not connected yet. Wait for the green LED above."); return; }
+  const on = (await quiet("shell settings get global bluetooth_on")).out === "1";
+  const list = on ? parseBonded((await quiet("shell dumpsys bluetooth_manager")).out) : [];
+  const box = $("btlist");
+  box.replaceChildren();
+  for (const d of list) {
+    const b = document.createElement("button");
+    b.className = "k wide";
+    b.textContent = d.name;                          // device names come from the phone: text only
+    b.onclick = () => btConnect(d.name, b).catch((e) => btStatus("Error: " + e.message));
+    box.appendChild(b);
+  }
+  btStatus(!on ? 'Bluetooth is off on the phone. Click "BT On".'
+    : list.length ? "Click a device name to connect (the phone briefly opens Bluetooth settings)."
+    : 'No paired Bluetooth devices on the phone. Click "Pair new device" below.');
+}
+
+async function btSwitch(on) {
+  if (!(await check()) || !SERIALRX.test(serial)) return;
+  await quiet("shell svc bluetooth " + (on ? "enable" : "disable"));
+  btStatus(on ? "Turning Bluetooth on…" : "Bluetooth turned off.");
+  await sleep(3000);
+  await btRefresh();
+}
+
+async function btConnect(name, btn) {
+  if (!(await check()) || !SERIALRX.test(serial)) return;
+  btn.disabled = true;
+  try {
+    btStatus('Connecting to "' + name + '"…');
+    await openBtSettings();
+    let hit = await findOnScreen([name]);
+    if (!hit) { // the first page only shows recent devices; the rest are behind "See all"
+      const all = await findOnScreen(["查看全部", "See all"]);
+      if (all) { await quiet("shell input tap " + all.x + " " + all.y); await sleep(1500); hit = await findOnScreen([name]); }
+    }
+    if (!hit) { btStatus('Could not find "' + name + '" in Bluetooth settings. Click "Pair new device" to check the phone screen.'); return; }
+    if (/已連線|Connected/i.test(hit.rowText)) { btStatus('"' + name + '" is already connected.'); await quiet("shell input keyevent 4"); return; }
+    await quiet("shell input tap " + hit.x + " " + hit.y);
+    let ok = false;
+    for (let i = 0; i < 6 && !ok; i++) {             // up to ~12 s for the headset to answer
+      await sleep(2000);
+      const again = await findOnScreen([name]);
+      ok = Boolean(again && /已連線|Connected/i.test(again.rowText));
+    }
+    await quiet("shell input keyevent 4");           // back to whatever was playing
+    btStatus(ok ? 'Connected to "' + name + '".' : 'Connect tapped, but "Connected" did not appear yet. Check that the device is powered on and nearby.');
+  } finally { btn.disabled = false; }
+}
+
+async function btPair() {
+  if (!(await check()) || !SERIALRX.test(serial)) return;
+  if ((await quiet("shell settings get global bluetooth_on")).out !== "1") {
+    await quiet("shell svc bluetooth enable");
+    await sleep(3000);
+  }
+  await openBtSettings();
+  const hit = await findOnScreen(["配對新裝置", "Pair new device"]);
+  if (hit) await quiet("shell input tap " + hit.x + " " + hit.y);
+  await openScreen();
+  btStatus('Tap the device to pair on the phone screen (put it in pairing mode first), then click "Refresh".');
+}
+
+async function start() {
+  desktop = await claude.use("desktop");
+  if (!desktop?.childProcess) {
+    $("app").hidden = true; $("gate").hidden = false;
+    const st = await desktop?.install.state();
+    const open = st === "installed" && desktop.install.open;
+    if (open || st === "available") {
+      const b = document.createElement("button");
+      b.textContent = open ? "Open App" : "Install as desktop app";
+      b.onclick = () => desktop.install[open ? "open" : "request"]().catch(console.error);
+      $("gate").appendChild(b);
+    } else $("gmsg").textContent = 'Open this page in Claude Desktop and choose "Install as app" from the menu.';
+    return;
+  }
+  desktop.app.dock.setIcon(drawIcon()).catch(console.error);
+  desktop.window.setOptions({ width: 420, height: 760 }).catch(console.error);
+  const perm = await desktop.permissions.state("full-access");
+  if (perm === "granted") check();
+  else status("First run: press any button to allow running programs on your computer.", "");
+}
+
+document.querySelectorAll("[data-key]").forEach((b) => b.onclick = () => key(b.dataset.key).catch((e) => status("Error: " + e.message, "")));
+$("open").onclick = openScreen;
+$("dopair").onclick = pair;
+$("installApk").onclick = installApk;
+const btErr = (e) => btStatus("Error: " + e.message);
+$("bt").ontoggle = () => { if ($("bt").open) btRefresh().catch(btErr); };
+$("bton").onclick = () => btSwitch(true).catch(btErr);
+$("btoff").onclick = () => btSwitch(false).catch(btErr);
+$("btrefresh").onclick = () => btRefresh().catch(btErr);
+$("btpair").onclick = () => btPair().catch(btErr);
+$("dir").onchange = () => { dir = cleanDir($("dir").value); $("dir").value = dir; try { localStorage.setItem("scrcpyDir", dir); } catch {} check(); };
+start();
+}
+</script>
+</body>
+</html>

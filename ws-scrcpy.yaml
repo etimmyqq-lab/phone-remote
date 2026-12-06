@@ -1,0 +1,6 @@
+# ws-scrcpy run config (used by web-gateway.js): local only, the gateway on 8010 faces the LAN
+runGoogTracker: true
+runApplTracker: false
+server:
+  - secure: false
+    port: 8011

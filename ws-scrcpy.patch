@@ -1,0 +1,38 @@
+diff --git a/build.config.override.json b/build.config.override.json
+index 0967ef4..d96ae5f 100644
+--- a/build.config.override.json
++++ b/build.config.override.json
+@@ -1 +1,6 @@
+-{}
++{
++  "SCRCPY_LISTENS_ON_ALL_INTERFACES": false,
++  "INCLUDE_DEV_TOOLS": false,
++  "INCLUDE_ADB_SHELL": false,
++  "INCLUDE_FILE_LISTING": false
++}
+diff --git a/src/server/goog-device/ScrcpyServer.ts b/src/server/goog-device/ScrcpyServer.ts
+index e7a500d..a0778bc 100644
+--- a/src/server/goog-device/ScrcpyServer.ts
++++ b/src/server/goog-device/ScrcpyServer.ts
+@@ -51,7 +51,7 @@ export class ScrcpyServer {
+                 return list;
+             }
+         }
+-        if (++params.tryCounter > 5) {
++        if (++params.tryCounter > 15) { // this phone needs >4s to start app_process
+             throw new Error('Failed to start server');
+         }
+         return new Promise<number[] | undefined>((resolve) => {
+diff --git a/src/server/services/HttpServer.ts b/src/server/services/HttpServer.ts
+index f941dfc..2aa8d78 100644
+--- a/src/server/services/HttpServer.ts
++++ b/src/server/services/HttpServer.ts
+@@ -127,7 +127,7 @@ export class HttpServer extends TypedEmitter<HttpServerEvents> implements Servic
+                 server = http.createServer(options, currentApp);
+             }
+             this.servers.push({ server, port });
+-            server.listen(port, () => {
++            server.listen(port, '127.0.0.1', () => { // local only: the key-checking gateway (web-gateway.js) faces the LAN
+                 Utils.printListeningMsg(proto, port, PATHNAME);
+             });
+         });

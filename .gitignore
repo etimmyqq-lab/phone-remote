@@ -1,0 +1,11 @@
+# secrets / per-machine
+web-key.txt
+phone-ip.txt
+*.keystore
+*.idsig
+# downloaded or built
+scrcpy-win64-*/
+ws-scrcpy/
+apk/build/
+*.apk
+*.zip

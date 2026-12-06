@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 476" role="img" aria-label="Architecture: every remote path passes pairing or a key before reaching the phone" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<rect width="760" height="476" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a94a3"/></marker></defs>
+<text x="16" y="30" font-size="15" font-weight="700" fill="#14233b">Every remote path passes pairing or a key before reaching the phone</text>
+<text x="16" y="52" font-size="11.5" fill="#5a6578">Blue = a checkpoint that needs pairing or a key. Everything stays on one home Wi-Fi.</text>
+<g fill="#eef2f6" stroke="#c9d0d8"><rect x="16" y="70" width="176" height="374" rx="8"/><rect x="204" y="70" width="344" height="194" rx="8"/><rect x="562" y="70" width="176" height="374" rx="8"/></g>
+<g font-weight="700" fill="#14233b"><text x="32" y="92">Other phone</text><text x="220" y="92">Laptop</text><text x="578" y="92">Controlled phone</text></g>
+<g fill="none" stroke="#8a94a3" stroke-width="1.25" marker-end="url(#arrow)"><path d="M176 130H220"/><path d="M364 130H388"/><path d="M460 158V192"/><path d="M364 220H388"/><path d="M532 220H578"/><path d="M650 158V192"/><path d="M650 282V248"/><path d="M176 400H578"/></g>
+<g fill="#fff" stroke="#8a94a3" stroke-width="1.25"><rect x="32" y="102" width="144" height="56" rx="8"/><rect x="32" y="372" width="144" height="56" rx="8"/><rect x="388" y="102" width="144" height="56" rx="8"/><rect x="220" y="192" width="144" height="56" rx="8"/><rect x="388" y="192" width="144" height="56" rx="8"/><rect x="578" y="102" width="144" height="56" rx="8"/><rect x="578" y="282" width="144" height="56" rx="8"/></g>
+<g fill="#dde6f2" stroke="#1f4e8c" stroke-width="2"><rect x="220" y="102" width="144" height="56" rx="8"/><rect x="578" y="192" width="144" height="56" rx="8"/><rect x="578" y="372" width="144" height="56" rx="8"/></g>
+<g text-anchor="middle" font-weight="700" fill="#14233b">
+<text x="104" y="126">Browser (way A)</text><text x="104" y="396">Browser (way B)</text>
+<text x="292" y="126">Key gateway :8010</text><text x="460" y="126">ws-scrcpy :8011</text>
+<text x="292" y="216">connect-phone.bat</text><text x="460" y="216">adb</text>
+<text x="650" y="126">Auto at boot</text><text x="650" y="216">Wireless debugging</text><text x="650" y="306">Auto-allow service</text><text x="650" y="396">Button page :8765</text>
+</g>
+<g text-anchor="middle" font-size="11.5" fill="#5a6578">
+<text x="104" y="146">See screen, tap, swipe</text><text x="104" y="416">Buttons, no laptop</text>
+<text x="292" y="146">Checks the link key</text><text x="460" y="146">Local only; web view</text>
+<text x="292" y="236">or desktop app; scrcpy</text><text x="460" y="236">Finds phone via mDNS</text>
+<text x="650" y="146">Debugging on, unlock</text><text x="650" y="236">TLS, needs pairing</text><text x="650" y="326">Allow + landscape</text><text x="650" y="416">Key; volume, play</text>
+<text x="377" y="392">Key-protected link, straight to the phone</text>
+</g>
+<text x="658" y="269" font-size="11.5" fill="#5a6578">Allow</text>
+</svg>
